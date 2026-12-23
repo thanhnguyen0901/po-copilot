@@ -30,14 +30,14 @@ def _sample_snapshot() -> SourceSnapshot:
         po=PORecord(
             po_id="PO-1042",
             sku="CARTON-BOX",
-            item_name="Carton Box",
+            item_name="Hộp carton",
             ordered_qty=100,
             received_qty=0,
             source_version="v1",
         ),
         inventory=InventoryRecord(
             sku="CARTON-BOX",
-            item_name="Carton Box",
+            item_name="Hộp carton",
             on_hand_qty=70,
             as_of=datetime(2027, 1, 7, 8, 0, tzinfo=timezone.utc),
             source_version="v1",
@@ -50,7 +50,7 @@ def _sample_snapshot() -> SourceSnapshot:
         ),
         tms=TMSRecord(
             po_id="PO-1042",
-            delivery_status="Delayed",
+            delivery_status="Giao trễ",
             original_delivery_date=date(2027, 1, 6),
             confirmed_new_delivery_date=None,
             source_version="v1",
@@ -72,15 +72,15 @@ def test_normal_proposal_and_mes_average() -> None:
         sop_citations=[
             SOPCitation(
                 sop_id="SOP-LATE",
-                title="Late Delivery Handling",
+                title="Xử lý giao trễ",
                 version="v1",
-                section="Section 2",
+                section="Mục 2",
                 status=SOPStatus.ACTIVE,
-                excerpt="Contact the supplier to confirm a new delivery date and log the issue for the planner.",
+                excerpt="Liên hệ nhà cung cấp để xác nhận ngày giao mới và ghi nhận để điều phối viên theo dõi.",
             )
         ],
-        recommended_action="Request partial delivery of 50 units on the morning of 2027-01-09.",
-        notification_draft="Please confirm the revised delivery schedule for PO-1042.",
+        recommended_action="Đề nghị giao trước 50 hộp vào sáng 09/01/2027.",
+        notification_draft="Vui lòng xác nhận lịch giao mới cho đơn hàng PO-1042.",
     )
     assert proposal.status == ProposalStatus.DRAFT
     assert proposal.source_snapshot.tms.confirmed_new_delivery_date is None
@@ -93,7 +93,7 @@ def test_reject_without_reason_is_blocked() -> None:
     valid_reject = ApprovalDecision(
         action=DecisionAction.REJECT,
         planner_id="planner_1",
-        reason="Missing supplier confirmation for partial shipment.",
+        reason="Thiếu xác nhận năng lực giao tách của nhà cung cấp.",
     )
     assert valid_reject.action == DecisionAction.REJECT
 
