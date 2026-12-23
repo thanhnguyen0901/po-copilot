@@ -1,45 +1,45 @@
 # PO Copilot
 
-Trợ lý AI xử lý đơn mua hàng (PO) giao trễ theo **Topic 14 — Demand-Supply Planning & Disruption Response**.
+AI assistant for **Demand-Supply Planning & Disruption Response** (Topic 14), focused on delayed Purchase Order (PO) triage, deterministic inventory forecasting, what-if delivery simulations, multi-agent A2A verification, and Planner human-in-the-loop approval.
 
-## Tài liệu dự án
+## Project Documentation
 
 - [Project Scope](docs/project-scope.md)
 - [Product Requirements](docs/requirements.md)
 - [Architecture](docs/architecture.md)
 - [Product Backlog](docs/backlog.md)
 
-## Cài đặt nhanh
+## Quick Start
 
-Yêu cầu Python `>=3.12`.
+Requires Python `>=3.12`.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
-# Điền OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL (và LANGSMITH_API_KEY nếu bật tracing)
+# Set OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL (and LANGSMITH_API_KEY if tracing is enabled)
 ```
 
-Cài thêm nhóm phụ thuộc khi sang Tuần 3–4:
+Install optional dependency groups for Weeks 3–4:
 
 ```bash
 pip install -e ".[governance,multiagent]"
 ```
 
-## Chạy ứng dụng & kiểm thử
+## Run & Test
 
 ```bash
-# Chạy API/Web server
+# Start API/Web server
 uvicorn po_copilot.main:app --reload --port 8000
 
-# Chạy kiểm thử đơn vị (không gọi LLM)
+# Run offline unit tests (no LLM calls)
 pytest tests/unit -q
 ```
 
-## Điểm bắt đầu theo phân công Tuần 1
+## Week 1 Entry Points
 
-| Task | Module chính |
+| Task | Primary Modules |
 | --- | --- |
 | `W1-01` | `data/source/`, `src/po_copilot/db/`, `src/po_copilot/tools/forecast.py` |
 | `W1-02` | `data/source/sops/`, `src/po_copilot/rag/` |
@@ -47,4 +47,4 @@ pytest tests/unit -q
 | `W1-04` | `src/po_copilot/main.py`, `src/po_copilot/web/` |
 | `W1-05` | `evals/` |
 
-Mọi contract dữ liệu dùng chung giữa 5 thành viên nằm tại `src/po_copilot/schemas.py`.
+All shared Pydantic contracts across modules live in `src/po_copilot/schemas.py`.
