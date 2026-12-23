@@ -1,25 +1,25 @@
 # PO Copilot — Project Scope
 
-PO Copilot là trợ lý AI giúp nhân viên mua hàng kiểm tra tình trạng đơn mua hàng (Purchase Order, PO), tra cứu quy trình xử lý giao trễ và chuẩn bị đề xuất để người có thẩm quyền phê duyệt.
+PO Copilot là trợ lý AI theo **Topic 14 (Demand-Supply Planning & Disruption Response)** giúp nhân viên mua hàng (`Buyer`) tra cứu đơn mua hàng (Purchase Order, PO), dự báo thiếu vật tư, so sánh kịch bản lịch giao thay thế (what-if) và trình phương án ứng phó cho điều phối viên kế hoạch (`Planner`) phê duyệt.
 
 ## 1. Functional Scope
 
 | Feature | Capability |
 | --- | --- |
-| PO Lookup | Hỏi về một đơn hàng bằng mã PO, xem trạng thái, ngày giao dự kiến ban đầu và ngày giao mới nếu đã được xác nhận. |
-| SOP Lookup | Xem các bước cần thực hiện khi đơn hàng giao trễ, kèm trích dẫn từ quy trình áp dụng. |
-| Proposal Drafting | Yêu cầu trợ lý tổng hợp thông tin đơn hàng, đề xuất cách xử lý và soạn nháp thông báo giao trễ. |
-| Approval | Người duyệt xem bản tóm tắt, đối chiếu đề xuất với dữ liệu PO và quy trình, sau đó duyệt hoặc từ chối. |
+| Federated Lookup (ERP / MES / TMS / SOP) | Tra cứu PO và tồn kho (ERP), tiêu thụ và công suất đóng gói (MES), lịch giao hàng (TMS) cùng quy trình xử lý giao trễ có trích dẫn (`SOP-LATE`). |
+| Forecast & What-If Simulation | Chạy công cụ dự báo xác định (deterministic) để biết ngày cạn tồn kho và so sánh các kịch bản giao hàng thay thế trong phiên mà không làm thay đổi dữ liệu nguồn. |
+| Multi-Agent Disruption Planning | Phối hợp 6 agent qua A2A để phân tích cung–cầu–sản xuất–vận chuyển, giải quyết xung đột phương án, kiểm chứng độc lập với nguồn gốc và xuất tệp kế hoạch Markdown. |
+| Planner Approval (HITL) | `Planner` xem tệp kế hoạch, bản nháp thông báo và căn cứ của cùng phiên bản, sau đó duyệt hoặc từ chối có lý do và tra lại lịch sử quyết định. |
 
 ## 2. Pre-Approval Verification
 
-Các AI agent phối hợp tra cứu, lập đề xuất và kiểm chứng nội dung. Chỉ đề xuất có đủ căn cứ mới được chuyển cho người duyệt.
+Trước khi chuyển hồ sơ cho `Planner`, hệ thống thực hiện kiểm chứng độc lập trên dữ liệu nguồn ERP, MES, TMS, SOP và tính lại kết quả dự báo.
 
-- Nếu PO thiếu thông tin cần thiết, trợ lý nêu rõ dữ liệu còn thiếu để nhân viên mua hàng kiểm tra.
-- Nếu đề xuất mâu thuẫn với dữ liệu nguồn, hệ thống chặn đề xuất và ghi lại lý do. Ví dụ, khi nhà cung cấp chưa xác nhận ngày giao mới, bản nháp có thể yêu cầu xác nhận nhưng không được khẳng định đã có lịch mới.
+- Nếu dữ liệu nguồn thiếu hoặc SOP hết hiệu lực, hệ thống nêu rõ phần thiếu và chặn việc trình đề xuất.
+- Nếu đề xuất mâu thuẫn với dữ liệu nguồn hoặc sai kết quả tính (ví dụ khẳng định nhà cung cấp đã xác nhận ngày giao mới 09/01/2027 khi TMS còn trống), hệ thống chuyển đề xuất sang `Blocked` và ghi rõ lý do cần sửa.
 
 ## 3. Out of Scope & Constraints
 
-Ứng dụng sử dụng dữ liệu PO và quy trình giả lập. Quy trình kết thúc khi hệ thống lưu quyết định duyệt hoặc từ chối. Việc phê duyệt chỉ cập nhật trạng thái đề xuất trong ứng dụng.
+Phạm vi dữ liệu giữ ở mức tối giản cho kịch bản giao trễ `PO-1042` (hộp carton) và `PO-1041` (tem nhãn) trên các hệ thống ERP, MES, TMS và SOP giả lập.
 
-Dự án không bao gồm tạo hoặc sửa PO, gửi thông báo cho nhà cung cấp hay kết nối với hệ thống doanh nghiệp thật.
+Ứng dụng không kết nối hệ thống doanh nghiệp thật, không sửa PO thật, không thay đổi lịch sản xuất thật và không gửi thông báo cho nhà cung cấp. Quy trình kết thúc khi lưu quyết định mô phỏng của `Planner` và tệp kế hoạch Markdown.

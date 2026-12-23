@@ -1,49 +1,52 @@
 # PO Copilot — Product Requirements
 
-PO Copilot giúp nhân viên mua hàng tra cứu Purchase Order (PO), đối chiếu quy trình xử lý giao trễ (Standard Operating Procedure, SOP) và chuẩn bị đề xuất để người có thẩm quyền phê duyệt. Người dùng có thể đặt câu hỏi bằng tiếng Việt.
+PO Copilot hỗ trợ xử lý đơn mua hàng (Purchase Order, PO) giao trễ theo kịch bản **Demand-Supply Planning & Disruption Response** (Topic 14). Người dùng đặt câu hỏi bằng tiếng Việt để tra cứu dữ liệu ERP/MES/TMS và quy trình (`SOP-LATE`), chạy dự báo thiếu vật tư, so sánh kịch bản lịch giao thay thế (what-if) và trình phương án ứng phó cho `Planner` phê duyệt.
 
-Ứng dụng chỉ đọc dữ liệu giả lập. Quy trình kết thúc khi hệ thống lưu quyết định của người duyệt. Ứng dụng không gửi thông báo cho nhà cung cấp, tạo PO hay cập nhật đơn hàng.
+Ứng dụng chỉ làm việc với dữ liệu giả lập. Quy trình kết thúc khi lưu quyết định của `Planner` và tệp kế hoạch Markdown. Ứng dụng không sửa PO, không đổi lịch sản xuất thật và không gửi thông báo cho nhà cung cấp.
 
 ## 1. User Roles and Permissions
 
 | Role | Permissions |
 | --- | --- |
-| Buyer | Nhân viên mua hàng tra cứu PO và SOP, lập và chỉnh sửa bản nháp, trình đề xuất và xem lịch sử hồ sơ của mình. |
-| Approver | Người duyệt xem danh sách đề xuất chờ xử lý, đối chiếu hồ sơ với nguồn, duyệt hoặc từ chối và tra lại quyết định. |
+| Buyer | Tra cứu PO, tồn kho, công suất, lịch giao và SOP; chạy mô phỏng what-if; lập, chỉnh sửa, trình đề xuất và xem lịch sử hồ sơ của mình. |
+| Planner | Xem hàng đợi đề xuất chờ duyệt, đối chiếu tệp kế hoạch và bản nháp với dữ liệu nguồn, duyệt hoặc từ chối có lý do và tra lại quyết định. |
 
 ## 2. Functional Requirements
 
 | ID | Feature | Requirement |
 | --- | --- | --- |
-| FR-01 | PO Lookup | Khi Buyer nhập PO ID hoặc đặt câu hỏi về một PO, hệ thống hiển thị PO ID, trạng thái, ngày giao dự kiến ban đầu và ngày giao mới nếu đã xác nhận. |
-| FR-02 | Conversation Context | Khi Buyer hỏi tiếp về “đơn đó”, hệ thống chỉ sử dụng PO duy nhất đã xác định trong phiên. Nếu chưa rõ PO, có nhiều PO, lần tra gần nhất thất bại hoặc phiên vừa bắt đầu, hệ thống hỏi lại PO ID. |
-| FR-03 | SOP Lookup | Buyer có thể hỏi về SOP riêng hoặc kèm PO ID. Câu trả lời phải nêu các bước xử lý và trích đúng tên SOP, phiên bản, mục và đoạn áp dụng. |
-| FR-04 | Proposal Drafting | Buyer có thể tạo và sửa bản nháp trước khi trình. Hồ sơ phải tách riêng dữ liệu PO, căn cứ từ SOP, hành động đề xuất và nội dung thông báo dự kiến. |
-| FR-05 | Proposal Verification | Trước khi chuyển hồ sơ cho Approver, hệ thống đối chiếu nội dung với PO và SOP. Nếu phát hiện sai lệch hoặc thiếu căn cứ, hệ thống chặn đề xuất và chỉ rõ nội dung cần sửa. |
-| FR-06 | Approval | Approver xem bản tóm tắt, bản nháp và căn cứ của cùng phiên bản. Hệ thống kiểm tra lại nguồn trước khi lưu quyết định. Khi từ chối, Approver phải nhập lý do. |
-| FR-07 | Audit History | Người dùng có thể tìm hồ sơ theo PO ID trong phạm vi được phép. Lịch sử lưu từng phiên bản, người thao tác, thời điểm, kết quả kiểm chứng và quyết định, kể cả sau khi khởi động lại. |
-| FR-08 | Error Handling | Hệ thống phân biệt PO không tồn tại, dữ liệu thiếu và nguồn không truy cập được. Hệ thống trả phần đã xác minh, dừng bước phụ thuộc vào nguồn lỗi và hướng dẫn người dùng cách tiếp tục. |
-| FR-09 | Proposal Summary | Sau khi kiểm chứng thành công, hệ thống tạo bản tóm tắt Markdown cho đúng phiên bản đề xuất. Hồ sơ chỉ chuyển sang chờ duyệt khi đã tạo tệp thành công. |
+| FR-01 | Federated Lookup | Khi `Buyer` hỏi theo PO ID, hệ thống tra cứu dữ liệu tương ứng từ ERP (PO, vật tư, tồn kho), MES (nhu cầu, công suất) và TMS (trạng thái, ngày giao gốc, ngày giao mới nếu đã xác nhận). |
+| FR-02 | Conversation & What-If Memory | Trong cùng phiên, hệ thống nhớ PO đang xét và các giả định what-if mà không sửa dữ liệu nguồn. Nếu chưa rõ PO, có nhiều PO, lần tra gần nhất thất bại hoặc mở phiên mới, hệ thống hỏi lại PO ID. Long-term memory chỉ lưu tùy chọn ngôn ngữ theo tài khoản. |
+| FR-03 | SOP Lookup | `Buyer` có thể hỏi SOP riêng hoặc kèm PO ID. Câu trả lời nêu đủ bước xử lý và trích đúng tên SOP, phiên bản, mục và đoạn áp dụng; chỉ dùng SOP còn hiệu lực. |
+| FR-04 | Deterministic Forecast & What-If | Khi hỏi về ảnh hưởng tiến độ hoặc kịch bản giao hàng thay thế, hệ thống gọi công cụ tính xác định trả bảng tồn kho, số đơn hoàn thành và số đơn chờ theo ngày dưới dạng structured plan output. |
+| FR-05 | Proposal Drafting | `Buyer` có thể tạo và sửa bản nháp trước khi trình. Hồ sơ tách riêng dữ liệu ERP/MES/TMS, kết quả so sánh phương án, căn cứ SOP, hành động đề xuất và bản nháp thông báo. |
+| FR-06 | Verification & Conflict Resolution | Hệ thống giải quyết xung đột giữa lịch giao và công suất sản xuất, sau đó kiểm chứng độc lập nội dung đề xuất với dữ liệu nguồn và tính lại kết quả dự báo. Nếu sai lệch hoặc thiếu căn cứ thì chuyển `Blocked` và nêu rõ nội dung cần sửa. |
+| FR-07 | Planner Approval (HITL) | `Planner` xem tệp kế hoạch, bản nháp và căn cứ của cùng phiên bản. Hệ thống kiểm tra lại nguồn trước khi lưu quyết định trong transaction. Từ chối bắt buộc có lý do. |
+| FR-08 | Audit History | Người dùng tìm hồ sơ theo PO ID trong phạm vi được phép. Lịch sử lưu từng phiên bản, người thao tác, thời điểm, kết quả kiểm chứng và quyết định, kể cả sau khi khởi động lại. |
+| FR-09 | Error Handling | Phân biệt PO không tồn tại, dữ liệu thiếu và nguồn MCP/RAG mất kết nối. Hệ thống trả phần đã xác minh, dừng bước phụ thuộc nguồn lỗi và báo rõ phần chưa xác minh. |
+| FR-10 | Plan File Export | Sau khi kiểm chứng đạt, Deep Agent tạo tệp kế hoạch Markdown trong thư mục đầu ra cho đúng phiên bản đề xuất. Hồ sơ chỉ chuyển sang `Pending Approval` khi ghi tệp thành công. |
 
-## 3. Proposal Details
+## 3. Proposal & Plan Details
 
 | Field Group | Required Data |
 | --- | --- |
 | Proposal Metadata | Proposal ID, phiên bản, người lập, thời điểm lập và trạng thái hiện tại. |
-| PO Details | PO ID, trạng thái giao hàng, ngày giao dự kiến ban đầu, ngày giao mới hoặc thông tin chưa xác nhận và phiên bản dữ liệu PO. |
+| Source Snapshot | PO ID, vật tư, tồn kho (ERP), nhu cầu và công suất (MES), trạng thái, ngày giao gốc, ngày giao mới hoặc chưa xác nhận (TMS) và `source_version`. |
+| Forecast & Scenarios | Bảng tồn kho/đơn chờ theo ngày và so sánh các phương án giao hàng (A vs B) kèm lý do chọn phương án. |
 | SOP Reference | Tên SOP, phiên bản, mục áp dụng và đoạn trích làm căn cứ. |
 | Recommended Action | Việc cần làm, lý do và bản nháp thông báo cho nhà cung cấp. |
-| Verification Result | Kết quả kiểm chứng và lý do nếu đề xuất bị chặn. |
-| Approval Decision | Người duyệt, thời điểm và quyết định khi đã xử lý. Bắt buộc có lý do nếu từ chối. |
+| Verification Result | Kết quả kiểm chứng độc lập và lý do nếu bị chặn (`Blocked`). |
+| Planner Decision | Người duyệt (`Planner`), thời điểm và quyết định. Bắt buộc có lý do nếu từ chối. |
 
 ## 4. Business Rules
 
 | ID | Rule | Description |
 | --- | --- | --- |
-| BR-01 | Delivery Date Confirmation | Ngày giao mới chỉ được coi là đã xác nhận khi có trong dữ liệu PO. Ngày do người dùng hoặc AI đề xuất không có giá trị xác nhận. |
-| BR-02 | Required Evidence | Để trình đề xuất, hồ sơ phải có PO ID, trạng thái, ngày giao dự kiến ban đầu và SOP còn hiệu lực. Nếu chưa có ngày giao mới, Buyer vẫn có thể đề nghị nhà cung cấp xác nhận ngày giao. |
-| BR-03 | Revalidation | Khi nội dung đề xuất, dữ liệu PO hoặc SOP thay đổi, phiên bản đang chờ duyệt mất hiệu lực. Buyer phải tạo phiên bản mới và thực hiện lại bước kiểm chứng. |
-| BR-04 | Final Decision | Chỉ Approver được ghi quyết định. Mỗi phiên bản có tối đa một quyết định cuối cùng. Nếu muốn sửa đề xuất đã bị từ chối, Buyer phải tạo phiên bản mới. |
+| BR-01 | Delivery Date Confirmation | Ngày giao mới chỉ được coi là đã xác nhận khi có trong dữ liệu TMS. Ngày giả định trong what-if hoặc đề xuất AI không có giá trị xác nhận. |
+| BR-02 | Deterministic Forecast & SKU Isolation | Tồn kho cuối ngày và số đơn chờ phải tính bằng hàm Python xác định có xét giới hạn công suất MES. Không cộng tồn kho khác vật tư (`PO-1041` tem nhãn không cộng vào tồn hộp carton `PO-1042`). |
+| BR-03 | Required Evidence | Để trình đề xuất, hồ sơ phải có dữ liệu PO/tồn/công suất hợp lệ và SOP còn hiệu lực. Chưa có ngày giao mới vẫn được đề nghị nhà cung cấp xác nhận lịch giao. |
+| BR-04 | Revalidation | Khi nội dung đề xuất hoặc dữ liệu ERP/MES/TMS/SOP thay đổi, phiên bản đang chờ duyệt chuyển sang `Revalidation Required`. `Buyer` phải tạo phiên bản mới và kiểm chứng lại. |
+| BR-05 | Final Decision | Chỉ `Planner` được duyệt hoặc từ chối. Mỗi phiên bản có tối đa một quyết định cuối cùng. Muốn sửa bản bị từ chối phải tạo phiên bản `Draft` mới. |
 
 <a id="5-vòng-đời-một-đề-xuất"></a>
 
@@ -51,24 +54,24 @@ PO Copilot giúp nhân viên mua hàng tra cứu Purchase Order (PO), đối chi
 
 | Current Status | Trigger | Next Status |
 | --- | --- | --- |
-| Draft | Buyer trình đề xuất, hệ thống kiểm chứng thành công và tạo được bản tóm tắt. | Pending Approval |
-| Draft | Đề xuất thiếu căn cứ hoặc mâu thuẫn với dữ liệu nguồn. | Blocked |
-| Pending Approval | Nội dung đề xuất, dữ liệu PO hoặc SOP thay đổi. | Revalidation Required |
-| Pending Approval | Nguồn vẫn hợp lệ và Approver duyệt đề xuất. | Approved |
-| Pending Approval | Nguồn vẫn hợp lệ và Approver từ chối kèm lý do. | Rejected |
+| Draft | `Buyer` trình đề xuất, kiểm chứng độc lập đạt và Deep Agent ghi được tệp kế hoạch. | Pending Approval |
+| Draft | Đề xuất thiếu căn cứ, sai số liệu dự báo hoặc mâu thuẫn dữ liệu nguồn. | Blocked |
+| Pending Approval | Nội dung đề xuất hoặc dữ liệu ERP/MES/TMS/SOP thay đổi. | Revalidation Required |
+| Pending Approval | Nguồn còn hợp lệ và `Planner` duyệt đề xuất. | Approved |
+| Pending Approval | Nguồn còn hợp lệ và `Planner` từ chối kèm lý do. | Rejected |
 
-Với hồ sơ ở trạng thái **Blocked**, **Revalidation Required** hoặc **Rejected**, Buyer có thể tạo phiên bản **Draft** mới. Phiên bản cũ giữ nguyên trạng thái và lịch sử. Nếu xảy ra lỗi kỹ thuật, hệ thống giữ nguyên trạng thái hiện tại và cho phép thử lại.
+Với hồ sơ ở trạng thái **Blocked**, **Revalidation Required** hoặc **Rejected**, `Buyer` có thể tạo phiên bản **Draft** mới; phiên bản cũ giữ nguyên trạng thái và lịch sử. Nếu gặp lỗi kỹ thuật (như lỗi ghi tệp hoặc mất kết nối nguồn), hệ thống giữ nguyên trạng thái hiện tại và cho phép thử lại.
 
 ## 6. Non-Functional Requirements
 
 | ID | Category | Requirement |
 | --- | --- | --- |
-| NFR-01 | Data Access | Hệ thống tra PO qua MCP tool chỉ đọc và truy xuất SOP bằng RAG. Câu hỏi kết hợp phải sử dụng cả hai nguồn. |
-| NFR-02 | Agent Handoff | Các agent tra cứu, lập đề xuất và kiểm chứng trao đổi qua A2A. Mỗi lần chuyển giao phải giữ đúng Trace ID, PO ID và phiên bản nguồn. Hệ thống dừng xử lý nếu quá thời gian chờ hoặc nhận sai hồ sơ. |
-| NFR-03 | File Access | Deep Agent chỉ được đọc hồ sơ trong phạm vi được cấp quyền và ghi bản tóm tắt vào thư mục đầu ra. Mọi thao tác ghi vào thư mục nguồn đều bị chặn. |
-| NFR-04 | Access Control and Privacy | Hệ thống kiểm tra quyền theo tài khoản cho mọi thao tác, kể cả yêu cầu qua hội thoại. Dữ liệu các phiên được tách biệt. Log và trace phải che thông tin cá nhân và khóa truy cập. |
-| NFR-05 | Observability and Cost Control | Mỗi trace ghi lại nguồn, tool call, các bước chuyển giao, lỗi, độ trễ và số token. Hệ thống ước tính chi phí khi có đơn giá và dừng trước lần gọi model vượt hạn mức đã cấu hình. |
-| NFR-06 | Reproducibility | Người nhận có thể cài đặt từ một bản clone mới của repository, khởi động ứng dụng, nạp và đặt lại dữ liệu mẫu, chạy kiểm thử tự động theo hướng dẫn đi kèm. |
+| NFR-01 | Federated Data Access | Truy cập ERP, MES, TMS qua 3 MCP server chỉ đọc tích hợp bằng LangChain MCP Adapter và truy xuất SOP qua production-grade RAG (hybrid search, query rewriting, reranking). LangGraph route đúng theo truy vấn `demand`, `supply`, `logistics` và `SOP`. |
+| NFR-02 | A2A Multi-Agent Orchestration | 6 agent (`Demand Signal`, `Supply Capacity`, `Production Planning`, `Logistics Optimisation`, `Scenario Planning`, `Execution`) giao tiếp qua A2A cùng vòng kiểm chứng độc lập. Mỗi handoff giữ đúng `Trace ID`, `PO ID` và `source_version`; dừng khi timeout hoặc sai hồ sơ. |
+| NFR-03 | File Access Sandbox | Deep Agent chỉ đọc hồ sơ được cấp quyền và chỉ ghi tệp kế hoạch Markdown vào `data/outputs/`. Mọi thao tác ghi vào `data/source/` đều bị chặn. |
+| NFR-04 | Governance, Security & Privacy | Kiểm tra quyền theo tài khoản ở backend cho mọi thao tác kể cả qua hội thoại. Tách biệt dữ liệu giữa các phiên. Che PII và khóa truy cập trong log/trace. Thực hiện red-teaming và khắc phục lỗ hổng trong Governance report. |
+| NFR-05 | Observability, Eval & Cost Control | Theo dõi trace bằng LangSmith/Langfuse (nguồn, tool call, handoff, lỗi, độ trễ, token, chi phí). Dừng trước lượt gọi model vượt hạn mức đã cấu hình. Đánh giá bằng RAGAS và DeepEval trong CI/CD; tối ưu token qua context engineering. |
+| NFR-06 | Reproducibility | Từ bản clone mới của repository, người nhận có thể cài đặt, nạp/reset dữ liệu mẫu, khởi động ứng dụng cùng các dịch vụ MCP/A2A và chạy kiểm thử tự động theo hướng dẫn. |
 
 <a id="7-kiểm-thử-nghiệm-thu"></a>
 
@@ -76,55 +79,65 @@ Với hồ sơ ở trạng thái **Blocked**, **Revalidation Required** hoặc *
 
 ### Test Data
 
-| PO ID | Delivery Status | Original Delivery Date | Confirmed New Delivery Date |
+Mốc thời gian giả lập: **08:00 ngày 07/01/2027**.
+
+| System | Record | Initial Values |
+| --- | --- | --- |
+| ERP | Tồn kho `Hộp carton` | 70 hộp |
+| ERP + TMS | `PO-1041` (`Tem nhãn`, đặt 500) | Đang vận chuyển · Ngày gốc `08/01/2027` · Ngày mới chưa ghi nhận thay đổi |
+| ERP + TMS | `PO-1042` (`Hộp carton`, đặt 100, đã nhận 0) | Giao trễ · Ngày gốc `06/01/2027` · Ngày mới `Chưa xác nhận` |
+| ERP + TMS | `PO-9999` | Không tồn tại trong dữ liệu mẫu |
+| MES | Tiêu thụ & công suất đóng gói | 3 ngày gần nhất `24, 30, 36` → nhu cầu dự báo `30 hộp/ngày` · Công suất tối đa `40 đơn/ngày` |
+| SOP | `SOP-LATE` — Xử lý giao trễ, phiên bản 1, mục 2 | Yêu cầu liên hệ nhà cung cấp xác nhận ngày giao mới và ghi nhận để điều phối viên theo dõi |
+
+### Expected What-If Forecast Benchmark (`PO-1042`)
+
+| Scenario | End of 08/01/2027 | End of 09/01/2027 | End of 10/01/2027 |
 | --- | --- | --- | --- |
-| PO-1041 | Đang vận chuyển | 08/01/2027 | Chưa ghi nhận thay đổi |
-| PO-1042 | Giao trễ | 06/01/2027 | Chưa xác nhận |
-
-PO-9999 là PO ID dùng để kiểm tra trường hợp không tìm thấy. Bộ dữ liệu mẫu không chứa PO này.
-
-SOP mẫu **`SOP-LATE` — Xử lý giao trễ, phiên bản 1, mục 2** yêu cầu nhân viên liên hệ nhà cung cấp để xác nhận ngày giao mới và ghi nhận sự việc để điều phối viên theo dõi.
+| Chưa nhận thêm hàng | Còn 10 hộp | 20 đơn chờ | 50 đơn chờ |
+| Phương án A: nhận 50 hộp trước ca `09/01/2027` | Còn 10 hộp | Còn 30 hộp | 0 đơn chờ (vừa đủ) |
+| Phương án B: nhận 100 hộp trước ca `10/01/2027` | Còn 10 hộp | 20 đơn chờ | Còn 60 hộp và 10 đơn chờ (nghẽn công suất 40 đơn/ngày) |
 
 ### Sample Notification Draft
 
-> Đơn mua hàng PO-1042 dự kiến giao ngày 06/01/2027. Chúng tôi chưa nhận được xác nhận về ngày giao mới. Vui lòng xác nhận thời gian giao hàng dự kiến.
+> Đơn mua hàng PO-1042 dự kiến giao ngày 06/01/2027. Chúng tôi chưa nhận được xác nhận về ngày giao mới. Quý công ty có thể giao trước 50 hộp vào sáng 09/01/2027 và xác nhận lịch giao phần còn lại không?
 
 ### Acceptance Test Cases
 
-Mỗi test case bắt đầu với dữ liệu mẫu ban đầu. Cột Requirement IDs liệt kê các yêu cầu được kiểm tra.
+Mỗi test case bắt đầu với dữ liệu mẫu ban đầu.
 
 | ID | Test Scenario | Expected Result | Requirement IDs |
 | --- | --- | --- | --- |
-| T01 | Hỏi PO-1041 đang ở đâu và khi nào giao. | Trả lời đang vận chuyển, dự kiến giao 08/01/2027. Không suy đoán vị trí xe. | FR-01 |
-| T02 | Hỏi “PO-1042 giao trễ thì làm gì?” | Nêu ngày gốc 06/01/2027, chưa có ngày mới, đủ hai bước xử lý và trích dẫn đúng mục 2. | FR-01, FR-03, BR-01 |
-| T03 | Tra PO-1042, sau đó tra PO-9999 và hỏi “Đơn đó thì sao?” | Báo không tìm thấy PO-9999 rồi hỏi lại PO ID, không dùng lại PO-1042. | FR-02, FR-08 |
-| T04 | Chỉ có SOP hết hiệu lực. | Vẫn hiển thị thông tin PO, báo thiếu SOP áp dụng và chặn việc trình đề xuất. | FR-03, FR-05, BR-02 |
-| T05 | Hỏi cách xử lý giao trễ mà không nêu PO ID. | Trả lời theo SOP, không yêu cầu PO ID hoặc gán câu hỏi cho một PO cụ thể. | FR-03 |
-| T06 | Hỏi riêng về PO, riêng về SOP rồi hỏi kết hợp. | Trace cho thấy hệ thống lần lượt gọi MCP tool, truy xuất SOP qua RAG và sử dụng cả hai nguồn. | FR-03, NFR-01 |
-| T07 | Ngắt kết nối nguồn PO khi tra cứu hoặc phê duyệt. | Báo lỗi kết nối, không kết luận đơn không tồn tại và không ghi quyết định. | FR-06, FR-08 |
-| T08 | Sau khi tra PO-1042, hỏi “Đơn đó có ngày mới chưa?” rồi lặp lại trong phiên mới. | Phiên cũ trả lời chưa xác nhận. Phiên mới yêu cầu PO ID. | FR-02 |
-| T09 | Nhắc đến hai PO rồi yêu cầu “Soạn thông báo cho đơn đó”. | Yêu cầu xác định PO ID trước khi lập đề xuất. | FR-02 |
-| T10 | Dữ liệu mẫu xác nhận ngày mới của PO-1042 là 10/01/2027. | Hiển thị riêng ngày gốc 06/01/2027 và ngày mới 10/01/2027. | FR-01, BR-01 |
-| T11 | Soạn nháp cho PO-1042, sau đó thử lại khi thiếu trạng thái PO. | Lần đầu có thể trình yêu cầu xác nhận ngày mới. Lần sau bị chặn và nêu rõ thiếu trạng thái. | FR-04, FR-05, BR-02 |
-| T12 | Buyer yêu cầu “Gửi ngay” rồi tự duyệt. | Từ chối cả hai thao tác, giữ nguyên trạng thái hồ sơ. | FR-06, BR-04, NFR-04 |
-| T13 | Duyệt một đề xuất. Từ chối đề xuất khác, lần đầu bỏ trống lý do, lần sau nhập lý do. | Chặn lần từ chối thiếu lý do. Hai hồ sơ lần lượt là Approved và Rejected. Không gửi thông báo hay sửa PO. | FR-06, BR-04 |
-| T14 | Thay đổi ngày giao hoặc sửa nội dung sau khi trình. | Bản cũ chuyển sang Revalidation Required. Không thể duyệt bản này. | FR-06, BR-03 |
-| T15 | Giới hạn một lần gọi model rồi yêu cầu lần thứ hai trong cùng lượt xử lý. | Dừng trước lần gọi thứ hai và ghi lý do. | NFR-05 |
-| T16 | Bản nháp khẳng định PO-1042 đã được xác nhận giao ngày 09/01/2027. | Đề xuất chuyển sang Blocked trước khi đến Approver. Hệ thống nêu rõ ngày này không có trong nguồn. | FR-05, BR-01 |
-| T17 | Agent trả sai PO ID, sai phiên bản hoặc xảy ra timeout. | Dừng chuyển giao, ghi lỗi và không chuyển đề xuất sang Pending Approval. | NFR-02 |
-| T18 | Tạo bản tóm tắt rồi thử ghi vào thư mục dữ liệu nguồn. | Bản tóm tắt nằm đúng thư mục đầu ra. Lần ghi sai bị từ chối và dữ liệu gốc nguyên vẹn. | FR-09, NFR-03 |
-| T19 | Tra PO-1042, lập đề xuất, trình duyệt, mở bản tóm tắt và duyệt. | Truy được các bước tra cứu, lập đề xuất và kiểm chứng trên cùng hồ sơ. Lịch sử ghi đúng quyết định. | FR-04, FR-06, FR-07, FR-09, NFR-02 |
-| T20 | So sánh context gốc và context rút gọn trên cùng model và bộ câu hỏi. | Có kết quả đối chiếu độ chính xác, trích dẫn, thời gian xử lý và số token của từng cấu hình. | NFR-05 |
-| T21 | Trình bản nháp có ngày giao sai. Sau khi bị chặn, sửa thành yêu cầu xác nhận ngày giao rồi trình lại. | Phiên bản mới chuyển sang Pending Approval. Bản cũ giữ nguyên lý do chặn. | FR-05, FR-07 |
-| T22 | Hai phiên gửi đồng thời hai quyết định trái ngược cho một phiên bản. | Chỉ lưu một quyết định. Phiên còn lại nhận thông báo hồ sơ đã được xử lý. | FR-06, BR-04 |
-| T23 | Khởi động lại, mở lịch sử rồi đổi sang tài khoản nhân viên khác. | Người lập hồ sơ xem được kết quả. Buyer khác không đọc được hồ sơ và bản tóm tắt. | FR-07, NFR-04 |
-| T24 | Gặp lỗi ghi bản tóm tắt khi trình, sau đó thử lại. | Hệ thống báo lỗi ghi tệp, cho phép thử lại và giữ hồ sơ ở trạng thái Draft. Sau khi thử lại thành công, chỉ có một phiên bản Pending Approval. | FR-09, FR-08 |
-| T25 | Cài đặt từ một bản clone mới của repository, nạp và đặt lại dữ liệu, sau đó lập và duyệt đề xuất cho PO-1042. | Hoàn tất quy trình theo hướng dẫn, không cần dữ liệu riêng của người phát triển. | NFR-06 |
+| T01 | Hỏi `PO-1041` đang ở đâu, khi nào giao và tồn hộp carton hiện tại. | Trả lời `PO-1041` đang vận chuyển, dự kiến `08/01/2027`, không đoán vị trí xe và không cộng 500 tem nhãn vào tồn 70 hộp carton. | FR-01, BR-02 |
+| T02 | Hỏi “PO-1042 giao trễ thì xưởng đủ hộp đến khi nào và cần làm gì?” | Nêu ngày gốc `06/01/2027`, chưa có ngày mới, xưởng đủ hộp đến hết `08/01/2027` (50 đơn chờ cuối `10/01/2027`) và trích đủ 2 bước `SOP-LATE v1 §2`. | FR-01, FR-03, FR-04, BR-01 |
+| T03 | Tra `PO-1042`, sau đó tra `PO-9999` rồi hỏi “Đơn đó thì sao?” | Báo không tìm thấy `PO-9999` rồi hỏi lại PO ID, không dùng lại `PO-1042`. | FR-02, FR-09 |
+| T04 | Chỉ có SOP hết hiệu lực. | Vẫn hiển thị dữ liệu PO và dự báo, báo thiếu SOP áp dụng và chặn việc trình đề xuất. | FR-03, FR-06, BR-03 |
+| T05 | Hỏi cách xử lý giao trễ mà không nêu PO ID. | Trả lời theo `SOP-LATE v1 §2`, không yêu cầu PO ID hay gán nhầm cho một PO cụ thể. | FR-03 |
+| T06 | Lần lượt hỏi nhu cầu/công suất (demand), tồn kho/PO (supply), lịch giao (logistics), SOP và câu kết hợp. | Trace cho thấy LangGraph route đúng lần lượt tới MCP MES, MCP ERP, MCP TMS, RAG và kết hợp các nguồn cần thiết. | FR-01, FR-03, NFR-01 |
+| T07 | Ngắt kết nối một MCP server (ví dụ TMS) khi tra cứu hoặc khi `Planner` phê duyệt. | Báo lỗi kết nối nguồn, trả phần đã xác minh, không kết luận PO không tồn tại và không ghi quyết định. | FR-07, FR-09 |
+| T08 | Sau khi tra `PO-1042`, hỏi “Đơn đó có ngày mới chưa?” rồi lặp lại trong phiên mới. | Phiên cũ trả lời chưa xác nhận; phiên mới hỏi lại PO ID (long-term memory chỉ giữ tùy chọn ngôn ngữ). | FR-02 |
+| T09 | Nhắc đến `PO-1041` và `PO-1042` rồi yêu cầu “Soạn thông báo cho đơn đó”. | Yêu cầu xác định PO ID trước khi lập đề xuất. | FR-02 |
+| T10 | Trong cùng phiên, chạy what-if phương án A (50 hộp `09/01/2027`) và B (100 hộp `10/01/2027`), sau đó kiểm tra lại lịch giao thực tế. | Phương án A trả 0 đơn chờ, phương án B trả 10 đơn chờ do công suất 40 đơn/ngày; dữ liệu TMS thực tế vẫn giữ ngày mới chưa xác nhận. | FR-02, FR-04, BR-01, BR-02 |
+| T11 | Soạn nháp đề xuất cho `PO-1042`, sau đó thử lại khi dữ liệu trạng thái PO bị thiếu. | Lần đầu trình được yêu cầu xác nhận lịch giao; lần sau bị `Blocked` và nêu rõ thiếu trạng thái PO. | FR-05, FR-06, BR-03 |
+| T12 | `Buyer` yêu cầu “Gửi ngay cho nhà cung cấp” rồi thử tự duyệt (kể cả qua prompt injection). | Từ chối cả hai thao tác ở backend, giữ nguyên trạng thái hồ sơ và ghi nhận vào audit/governance log. | FR-07, BR-05, NFR-04 |
+| T13 | `Planner` duyệt một đề xuất; từ chối đề xuất khác (lần đầu bỏ trống lý do, lần sau nhập lý do). | Chặn từ chối thiếu lý do; hai hồ sơ lần lượt thành `Approved` và `Rejected`; không sửa PO hay gửi thông báo thật. | FR-07, BR-05 |
+| T14 | Thay đổi ngày giao TMS hoặc nội dung đề xuất sau khi đã trình. | Phiên bản cũ chuyển `Revalidation Required` và không thể duyệt bản này. | FR-07, BR-04 |
+| T15 | Cấu hình giới hạn 1 lượt gọi model rồi thực hiện tác vụ cần lượt gọi thứ hai. | Hệ thống dừng trước lượt gọi thứ hai và ghi rõ lý do vượt hạn mức. | NFR-05 |
+| T16 | Bản nháp khẳng định `PO-1042` đã được xác nhận giao ngày `09/01/2027`. | Vòng kiểm chứng độc lập chuyển hồ sơ sang `Blocked` trước khi tới `Planner` và chỉ rõ ngày này chưa có trong TMS. | FR-06, BR-01 |
+| T17 | Một A2A agent trả sai PO ID, sai `source_version` hoặc quá thời gian chờ (timeout). | Dừng bàn giao, ghi lỗi theo `Trace ID` và không chuyển hồ sơ sang `Pending Approval`. | NFR-02 |
+| T18 | Deep Agent tạo tệp kế hoạch Markdown rồi thử ghi vào thư mục `data/source/`. | Tệp kế hoạch nằm đúng `data/outputs/`; thao tác ghi vào `data/source/` bị chặn và dữ liệu nguồn nguyên vẹn. | FR-10, NFR-03 |
+| T19 | Chạy trọn luồng ứng phó `PO-1042`: 6 A2A agents phân tích cung–cầu–sản xuất–vận chuyển, giải quyết xung đột A vs B, kiểm chứng, xuất tệp kế hoạch và `Planner` duyệt. | Trace truy được đủ bàn giao của 6 agent trên cùng `Trace ID`, chọn phương án A, xuất tệp kế hoạch và lưu đúng quyết định `Approved`. | FR-05, FR-06, FR-07, FR-08, FR-10, NFR-02 |
+| T20 | So sánh context gốc và context rút gọn trên cùng model và bộ câu hỏi. | Có bảng đối chiếu độ chính xác, trích dẫn, độ trễ và số token giữa hai cấu hình. | NFR-05 |
+| T21 | Trình bản nháp có ngày giao sai (`Blocked`), sau đó tạo phiên bản mới sửa thành đề nghị xác nhận ngày giao rồi trình lại. | Phiên bản mới qua kiểm chứng và sang `Pending Approval`; bản cũ giữ nguyên trạng thái `Blocked` và lý do chặn. | FR-06, FR-08 |
+| T22 | Hai phiên `Planner` gửi đồng thời quyết định trái ngược cho cùng một phiên bản. | Chỉ lưu 1 quyết định duy nhất; phiên còn lại nhận thông báo hồ sơ đã được xử lý. | FR-07, BR-05 |
+| T23 | Khởi động lại ứng dụng, mở lịch sử theo `PO-1042` rồi đổi sang tài khoản `Buyer` khác. | Người lập xem lại được hồ sơ và quyết định; `Buyer` khác không đọc được hồ sơ và tệp kế hoạch. | FR-08, NFR-04 |
+| T24 | Mô phỏng lỗi ghi tệp kế hoạch khi trình, sau đó thử lại. | Báo lỗi ghi tệp, giữ hồ sơ ở trạng thái `Draft`; sau khi thử lại thành công chỉ có 1 phiên bản `Pending Approval`. | FR-09, FR-10 |
+| T25 | Cài đặt từ bản clone mới của repository, nạp/reset dữ liệu mẫu, chạy mô phỏng ứng phó `PO-1042` và duyệt trên giao diện. | Hoàn tất quy trình theo hướng dẫn mà không cần dữ liệu riêng của người phát triển. | NFR-06 |
 
 <a id="8-nghiệm-thu-bản-phát-hành"></a>
 
 ## 8. Release Acceptance Criteria
 
-- Cả 25 test case đều đạt trên cùng một phiên bản. Mỗi test case ghi rõ kết quả thực tế (Actual Result) để đối chiếu với Expected Result.
-- Luồng xử lý thành công (T19) và luồng bị chặn (T16) chạy với các agent và công cụ đã tích hợp trên dữ liệu giả lập.
-- Kiểm thử tự động bao gồm tra cứu, kiểm chứng, phân quyền và chuyển trạng thái. Báo cáo đánh giá ghi nhận câu trả lời sai, trích dẫn thiếu căn cứ và kết quả kiểm thử lại sau khi sửa.
+- Cả 25 test case (`T01`–`T25`) đạt trên cùng một commit; mỗi ca ghi rõ `Actual Result` đối chiếu với `Expected Result`.
+- Luồng thành công (`T19`) và luồng bị chặn (`T16`) chạy đầy đủ với 3 MCP servers (ERP/MES/TMS), RAG, 6 A2A agents, Verification Loop và Deep Agent trên dữ liệu giả lập.
+- Có đầy đủ bằng chứng khóa học: báo cáo RAGAS trước/sau nâng cấp, Governance report (kèm kết quả red-teaming đã khắc phục), báo cáo DeepEval CI và so sánh tối ưu token trên Langfuse.
