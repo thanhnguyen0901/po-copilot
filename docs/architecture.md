@@ -9,7 +9,7 @@
 | Database | SQLite (`SQLAlchemy` / `sqlite3`) | Lưu dữ liệu ERP/MES/TMS giả lập, SOP metadata, proposal theo phiên bản, audit log và transaction |
 | LLM & Agent | `langchain>=1.0`, `langchain-openai>=1.0` | Gọi model, structured output và tool-calling |
 | Orchestration & Memory | `langgraph>=1.0`, `langgraph-checkpoint-sqlite` | Routing (`demand`/`supply`/`logistics`/`SOP`), xử lý lỗi nguồn, short-term/what-if checkpoint và long-term preference |
-| RAG & VectorDB | `Chroma`, `rank-bm25>=0.2` | Lập chỉ mục SOP theo mục, lọc hiệu lực, hybrid search, query rewriting và reranking |
+| RAG & VectorDB | `Docling` (hoặc `MarkItDown`), `Chroma`, `rank-bm25>=0.2` | Chuẩn hóa SOP (`.pdf`/`.docx`) sang Markdown, chunk theo mục, lọc hiệu lực, hybrid search, query rewriting và reranking |
 | Tool Protocol | `mcp>=1.0` (`FastMCP`), `langchain-mcp-adapters>=0.3`, `httpx>=0.27` | 3 MCP server chỉ đọc cho `ERP`, `MES`, `TMS` |
 | Multi-Agent & File Agent | `a2a-sdk>=1.1`, `deepagents>=0.7` | Giao tiếp A2A giữa 6 agent và tạo tệp kế hoạch Markdown trong thư mục sandbox |
 | Observability & Cost | `langsmith>=0.4`, `langfuse>=3` | Tracing, đo độ trễ, token, chi phí và giới hạn ngân sách |
@@ -23,8 +23,8 @@ project/
 ├── .env.example                   # Biến môi trường mẫu (API key, tracing, budget limits)
 ├── data/
 │   ├── source/                    # Dữ liệu nguồn giả lập (chỉ đọc với Deep Agent)
-│   │   ├── seed_data.json         # Dữ liệu ERP, MES, TMS và tài khoản Buyer / Planner
-│   │   └── sops/                  # Tài liệu SOP có phiên bản (vd: sop_late_v1.md)
+│   │   ├── seed_data.json         # Dữ liệu mẫu ERP, MES, TMS (hoặc export .xlsx/.csv) và tài khoản Buyer / Planner
+│   │   └── sops/                  # Tài liệu SOP gốc có phiên bản (.pdf, .docx, .md — vd: sop_late_v1.pdf)
 │   ├── outputs/                   # Thư mục đầu ra cho tệp kế hoạch Markdown
 │   └── app.db                     # SQLite database
 ├── src/
@@ -46,9 +46,10 @@ project/
 │       │   ├── mcp_tms.py         # FastMCP server chỉ đọc cho TMS (trạng thái, lịch giao)
 │       │   └── mcp_client.py      # LangChain MCP Adapter kết nối 3 server
 │       ├── rag/
-│       │   ├── indexer.py         # Chunk SOP theo mục, index VectorDB và BM25
-│       │   ├── retriever.py       # Hybrid retrieval, query rewriting và reranking
-│       │   └── citations.py       # Định dạng trích dẫn và lọc phiên bản còn hiệu lực
+│       │   ├── parser.py          # Pipeline A: chuẩn hóa SOP (.pdf, .docx, .md) sang Markdown giữ mục/bảng/số trang
+│       │   ├── indexer.py         # Pipeline A: chunk theo mục, gắn metadata hiệu lực, index VectorDB và BM25
+│       │   ├── retriever.py       # Pipeline B: lọc hiệu lực, hybrid retrieval, query rewriting và reranking
+│       │   └── citations.py       # Định dạng trích dẫn (tên SOP, phiên bản, mục, trang)
 │       ├── agents/
 │       │   ├── graph.py           # LangGraph workflow, routing theo nguồn và xử lý lỗi
 │       │   ├── memory.py          # Short-term/what-if checkpoint và long-term preference
@@ -110,9 +111,11 @@ flowchart TB
         MCP_MES["FastMCP MES (Read-only)"]
         MCP_TMS["FastMCP TMS (Read-only)"]
         Forecast["Deterministic Forecast Tool"]
-        RAG["SOP RAG Pipeline (Hybrid + Rewrite + Rerank)"]
+        RAG_Ingest["Pipeline A: Doc Parser (PDF/DOCX to MD) & Indexer"]
+        RAG["Pipeline B: SOP RAG Retriever (Hybrid + Rewrite + Rerank)"]
+        VecIdx[("Chroma + BM25 Index")]
         DB[("SQLite DB: ERP/MES/TMS, Proposals, Audit, Checkpoints")]
-        SrcDir[("data/source/ Read-only")]
+        SrcDir[("data/source/ Read-only (SOP PDF/DOCX + Seed)")]
         OutDir[("data/outputs/ Plan Files")]
     end
 
@@ -157,7 +160,9 @@ flowchart TB
     MCP_ERP --> DB
     MCP_MES --> DB
     MCP_TMS --> DB
-    RAG --> SrcDir
+    SrcDir -->|"Offline Ingest"| RAG_Ingest
+    RAG_Ingest --> VecIdx
+    RAG --> VecIdx
     DeepAg -.->|"Read-only"| DB
     DeepAg -->|"Write Plan File"| OutDir
 
@@ -175,7 +180,7 @@ flowchart TB
     class Buyer,Planner ui
     class Auth,API,Guard sec
     class Router,DemandAg,SupplyAg,LogAg,ProdAg,ScenAg,ExecAg,DeepAg orch
-    class MCP_ERP,MCP_MES,MCP_TMS,Forecast,RAG,DB,SrcDir,OutDir data
+    class MCP_ERP,MCP_MES,MCP_TMS,Forecast,RAG_Ingest,RAG,VecIdx,DB,SrcDir,OutDir data
     class Trace,Eval ops
 ```
 
@@ -292,6 +297,26 @@ sequenceDiagram
         W->>DB: Transaction kiểm tra quyền + trạng thái + ghi 1 quyết định duy nhất
         DB-->>P: Lưu Approved hoặc Rejected + Audit Log
     end
+```
+
+### 4.3 RAG Document Ingestion Pipeline (Pipeline A — Offline)
+
+```mermaid
+flowchart LR
+    Raw["SOP Source Files (.pdf, .docx, .md)"] --> Parse["Document Parser (Docling / MarkItDown)"]
+    Parse --> Norm["Normalized Markdown (Headings, Tables, Page/Section Locators)"]
+    Norm --> Chunk["Section Chunker + Metadata (sop_id, version, section, status)"]
+    Chunk --> Valid{"Kiểm tra chất lượng trích xuất?"}
+    Valid -->|"Lỗi parse / rỗng"| Quarantine["Báo lỗi & giữ nguyên index đang chạy"]
+    Valid -->|"Đạt"| Index["Upsert Chroma VectorDB + BM25 Index"]
+
+    classDef ok fill:#dcfce7,stroke:#15803d,color:#14532d
+    classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef proc fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+
+    class Index ok
+    class Quarantine err
+    class Parse,Norm,Chunk proc
 ```
 
 ## 5. Security Boundaries

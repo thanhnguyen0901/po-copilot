@@ -5,7 +5,7 @@
 | ID | Task | Practice | Expected | Assignee |
 | --- | --- | --- | --- | --- |
 | W1-01 | Dữ liệu mẫu ERP/MES/TMS (`PO-1041`, `PO-1042`, `SOP-LATE v1 §2`, `Buyer`, `Planner`), lệnh seed/reset và hàm dự báo xác định (deterministic forecast tool). | Deterministic Tool & Structured Output | Reset được dữ liệu sạch; forecast tính đúng tồn cuối `08/01/2027` (10 hộp), đơn chờ `10/01/2027` (50 đơn), không cộng nhầm `PO-1041` và trả structured plan output. (FR-01, FR-04, BR-02, T01, T02) | |
-| W1-02 | Pipeline RAG cho SOP theo mục trong VectorDB, lọc theo hiệu lực. | RAG (LangChain + VectorDB) | Trả lời trích đúng tên SOP, phiên bản, mục; SOP hết hiệu lực báo thiếu căn cứ. (FR-03, T04, T05) | |
+| W1-02 | Pipeline RAG cho SOP: chuẩn hóa `.pdf`/`.docx`/`.md` sang Markdown, chunk theo mục vào VectorDB và lọc theo hiệu lực. | RAG (LangChain + VectorDB) | Trả lời trích đúng tên SOP, phiên bản, mục; SOP hết hiệu lực báo thiếu căn cứ. (FR-03, T04, T05) | |
 | W1-03 | Dựng LangGraph workflow nối RAG với tool tra PO/ERP và forecast tool. | LangGraph RAG + Forecast Tool | Hỏi về `PO-1042` trả ngày gốc `06/01/2027`, chưa có ngày mới, ngày cạn hộp và đủ 2 bước `SOP-LATE v1 §2`. (BR-01, T02) | |
 | W1-04 | Web chat tiếng Việt kèm đăng nhập theo vai trò (`Buyer`/`Planner`), hiển thị trích dẫn SOP và bật LangSmith tracing. | LangSmith Operations & App UI | Demo hỏi đáp demand/supply trên web và mở được LangSmith trace thấy state, tool call và đoạn SOP đã dùng. (NFR-04, NFR-05, T02) | |
 | W1-05 | Bộ 12 câu hỏi (10 có căn cứ, 2 ngoài phạm vi), chạy RAGAS baseline và ước tính chi phí/ROI. | RAGAS & Cost/ROI | Có báo cáo RAGAS baseline và bảng ước tính chi phí theo token/lượt gọi. (NFR-05) | |
